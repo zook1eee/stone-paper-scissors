@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stone Paper Scissors — Play with Friends</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icons">🪨 📄 ✂️</span>
+        <h1>Stone Paper Scissors</h1>
+      </div>
+      <p class="subtitle">Create a room, share the code, and settle it in 3 seconds.</p>
+    </header>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- HOME VIEW -->
+    <main id="home-view" class="view">
+      <div class="card name-card">
+        <label for="player-name">Your Name</label>
+        <input
+          id="player-name"
+          type="text"
+          maxlength="20"
+          placeholder="Enter your name (e.g. Alex)"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="home-grid">
+        <section class="card">
+          <h2>Create a Room</h2>
+          <p class="muted">Host a match and invite your friend with a room code.</p>
+
+          <label for="create-mode">Match Mode</label>
+          <div class="mode-pills" id="create-mode-pills">
+            <button type="button" class="pill active" data-mode="BO3">BO3</button>
+            <button type="button" class="pill" data-mode="BO5">BO5</button>
+            <button type="button" class="pill" data-mode="BO7">BO7</button>
+            <button type="button" class="pill" data-mode="ENDLESS">Endless</button>
+          </div>
+          <p class="mode-hint" id="create-mode-hint">First to 2 wins</p>
+
+          <button id="create-btn" class="btn btn-primary">Create Room</button>
+        </section>
+
+        <section class="card">
+          <h2>Join a Room</h2>
+          <p class="muted">Got a code from your friend? Enter it below.</p>
+
+          <label for="join-code">Room Code</label>
+          <input
+            id="join-code"
+            type="text"
+            maxlength="8"
+            placeholder="e.g. A7K9P"
+            class="code-input"
+            autocomplete="off"
+          />
+
+          <button id="join-btn" class="btn btn-secondary">Join Room</button>
+        </section>
+      </div>
+    </main>
+
+    <!-- LOBBY VIEW -->
+    <main id="lobby-view" class="view hidden">
+      <div class="card lobby-card">
+        <div class="room-code-box">
+          <span class="label">Room Code</span>
+          <div class="room-code-row">
+            <span id="lobby-code" class="room-code">-----</span>
+            <button id="copy-code-btn" class="btn btn-small" title="Copy room code">Copy Code</button>
+            <button id="copy-link-btn" class="btn btn-small" title="Copy invite link">Copy Link</button>
+          </div>
+        </div>
+
+        <div class="players-lobby">
+          <div class="player-slot" id="lobby-p1">
+            <span class="slot-badge">Host</span>
+            <span class="slot-name">Waiting...</span>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="player-slot" id="lobby-p2">
+            <span class="slot-badge">Friend</span>
+            <span class="slot-name waiting">Waiting for friend...</span>
+          </div>
+        </div>
+
+        <div class="lobby-mode">
+          <span class="label">Mode</span>
+          <div class="mode-pills" id="lobby-mode-pills">
+            <button type="button" class="pill" data-mode="BO3">BO3</button>
+            <button type="button" class="pill" data-mode="BO5">BO5</button>
+            <button type="button" class="pill" data-mode="BO7">BO7</button>
+            <button type="button" class="pill" data-mode="ENDLESS">Endless</button>
+          </div>
+          <p class="mode-hint" id="lobby-mode-hint">First to 2 wins</p>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="start-btn" class="btn btn-primary" disabled>Waiting for friend...</button>
+          <button id="leave-lobby-btn" class="btn btn-ghost">Leave</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- GAME VIEW -->
+    <main id="game-view" class="view hidden">
+      <div class="top-bar">
+        <span class="badge" id="game-code-badge">Room: -----</span>
+        <span class="badge badge-accent" id="game-mode-badge">BO3</span>
+        <span class="badge" id="game-round-badge">Round 1</span>
+      </div>
+
+      <div class="scoreboard card">
+        <div class="score-player" id="score-self">
+          <span class="score-name" id="self-name">You</span>
+          <span class="score-value" id="self-score">0</span>
+        </div>
+        <div class="score-divider">
+          <span>VS</span>
+          <span class="target-label" id="target-label">First to 2</span>
+        </div>
+        <div class="score-player" id="score-opp">
+          <span class="score-name" id="opp-name">Friend</span>
+          <span class="score-value" id="opp-score">0</span>
+        </div>
+      </div>
+
+      <!-- COUNTDOWN / ARENA STAGE -->
+      <section class="arena card">
+        <div id="countdown-stage" class="stage">
+          <div class="timer-ring">
+            <span id="timer-number" class="timer-number">3</span>
+          </div>
+          <p id="countdown-status" class="stage-status">Choose your move!</p>
+          <p id="opponent-status" class="muted small-status">Friend is choosing...</p>
+        </div>
+
+        <div id="reveal-stage" class="stage hidden">
+          <div class="reveal-cards">
+            <div class="reveal-card">
+              <span class="reveal-label" id="reveal-self-name">You</span>
+              <span class="reveal-emoji" id="reveal-self-emoji">❓</span>
+              <span class="reveal-choice" id="reveal-self-text">-</span>
+            </div>
+            <div class="reveal-vs">VS</div>
+            <div class="reveal-card">
+              <span class="reveal-label" id="reveal-opp-name">Friend</span>
+              <span class="reveal-emoji" id="reveal-opp-emoji">❓</span>
+              <span class="reveal-choice" id="reveal-opp-text">-</span>
+            </div>
+          </div>
+          <h3 id="round-winner-text" class="round-result">Round Result</h3>
+          <p id="round-reason-text" class="muted"></p>
+          <p class="next-round-note">Next round starting...</p>
+        </div>
+
+        <div id="match-over-stage" class="stage hidden">
+          <div class="trophy">🏆</div>
+          <h2 id="match-winner-title">Match Over!</h2>
+          <p id="match-winner-sub" class="muted"></p>
+
+          <div class="rematch-controls">
+            <div class="mode-pills" id="rematch-mode-pills">
+              <button type="button" class="pill" data-mode="BO3">BO3</button>
+              <button type="button" class="pill" data-mode="BO5">BO5</button>
+              <button type="button" class="pill" data-mode="BO7">BO7</button>
+              <button type="button" class="pill" data-mode="ENDLESS">Endless</button>
+            </div>
+            <div class="rematch-buttons">
+              <button id="rematch-btn" class="btn btn-primary">Play Again</button>
+              <button id="leave-game-btn" class="btn btn-ghost">Leave Room</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHOICE BUTTONS -->
+      <section id="choices-panel" class="choices-grid">
+        <button class="choice-btn" data-choice="stone">
+          <span class="choice-emoji">🪨</span>
+          <span class="choice-label">Stone</span>
+        </button>
+        <button class="choice-btn" data-choice="paper">
+          <span class="choice-emoji">📄</span>
+          <span class="choice-label">Paper</span>
+        </button>
+        <button class="choice-btn" data-choice="scissors">
+          <span class="choice-emoji">✂️</span>
+          <span class="choice-label">Scissors</span>
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
