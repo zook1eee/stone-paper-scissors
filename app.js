@@ -18,7 +18,103 @@ const state = {
   selectedRematchMode: "BO3",
   pollTimer: null,
   lastRoom: null,
+  lastRoundCelebrated: null,
+  lastMatchCelebrated: null,
 };
+
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function playTone(freq, startOffset, duration, type = "triangle", gainVal = 0.14) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime + startOffset;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function playWinFanfare() {
+  ensureAudio();
+  // Upbeat victory arpeggio: C5 - E5 - G5 - C6
+  playTone(523.25, 0.0, 0.16, "triangle", 0.16);
+  playTone(659.25, 0.12, 0.16, "triangle", 0.16);
+  playTone(783.99, 0.24, 0.18, "triangle", 0.16);
+  playTone(1046.5, 0.36, 0.48, "sine", 0.2);
+}
+
+function playRoundWinSound() {
+  ensureAudio();
+  playTone(587.33, 0.0, 0.12, "sine", 0.12);
+  playTone(880.0, 0.1, 0.22, "sine", 0.14);
+}
+
+function playLoseSound() {
+  ensureAudio();
+  playTone(329.63, 0.0, 0.18, "sine", 0.1);
+  playTone(246.94, 0.16, 0.32, "sine", 0.1);
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById("confetti-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ["#38bdf8", "#818cf8", "#22c55e", "#facc15", "#f472b6", "#fb923c"];
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.4,
+    w: 6 + Math.random() * 6,
+    h: 8 + Math.random() * 8,
+    vx: (Math.random() - 0.5) * 5,
+    vy: 3 + Math.random() * 5,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.2,
+    color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+
+  const start = performance.now();
+  function frame(now) {
+    const elapsed = now - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      p.rot += p.vRot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (elapsed < 3200) {
+      requestAnimationFrame(frame);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  requestAnimationFrame(frame);
+}
 
 // Elements
 const errorBanner = document.getElementById("error-banner");
@@ -201,6 +297,7 @@ rematchBtn.addEventListener("click", async () => {
 choiceButtons.forEach((btn) => {
   btn.addEventListener("click", async () => {
     if (btn.disabled) return;
+    ensureAudio();
     const choice = btn.dataset.choice;
     try {
       const room = await apiPost("/api/choice", {
@@ -369,12 +466,17 @@ function renderRoom(room) {
       revealOppText.textContent = oppChoice || "Time's up";
 
       roundWinnerText.classList.remove("win", "lose", "draw");
+      const roundKey = `${room.code}_${room.round}`;
       if (res.winner === "draw") {
         roundWinnerText.textContent = "It's a Draw!";
         roundWinnerText.classList.add("draw");
       } else if (res.winner === self.id) {
         roundWinnerText.textContent = "You Won the Round!";
         roundWinnerText.classList.add("win");
+        if (state.lastRoundCelebrated !== roundKey) {
+          state.lastRoundCelebrated = roundKey;
+          playRoundWinSound();
+        }
       } else {
         roundWinnerText.textContent = `${opp.name} Won the Round!`;
         roundWinnerText.classList.add("lose");
@@ -383,11 +485,24 @@ function renderRoom(room) {
     }
   } else if (room.state === "match_over") {
     setActivePills("rematch-mode-pills", state.selectedRematchMode);
+    const trophyEl = matchOverStage.querySelector(".trophy");
     if (self && opp) {
-      if (room.match_winner === self.id) {
+      const matchKey = `${room.code}_${room.round}_${room.match_winner}`;
+      const isWinner = room.match_winner === self.id;
+      trophyEl?.classList.toggle("celebrate", isWinner);
+      if (isWinner) {
         matchWinnerTitle.textContent = "You Won the Match!";
+        if (state.lastMatchCelebrated !== matchKey) {
+          state.lastMatchCelebrated = matchKey;
+          playWinFanfare();
+          launchConfetti();
+        }
       } else {
         matchWinnerTitle.textContent = `${opp.name} Won the Match!`;
+        if (state.lastMatchCelebrated !== matchKey) {
+          state.lastMatchCelebrated = matchKey;
+          playLoseSound();
+        }
       }
       matchWinnerSub.textContent = `Final Score: ${self.score} – ${opp.score}`;
     }
