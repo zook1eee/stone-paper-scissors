@@ -545,6 +545,89 @@ input[type="text"]:focus {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px 10px;
+  position: relative;
+  transition: transform 0.25s, border-color 0.25s, opacity 0.25s;
+}
+
+.reveal-card.is-winner {
+  border-color: var(--win);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.28);
+  z-index: 2;
+}
+
+.reveal-card.is-loser {
+  opacity: 0.65;
+  z-index: 1;
+}
+
+/* Stone smashes Scissors */
+.reveal-cards.battle-smash .reveal-card.is-winner .reveal-emoji {
+  animation: stoneSmash 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-cards.battle-smash .reveal-card.is-loser .reveal-emoji {
+  animation: scissorsSmashed 0.75s ease-out forwards;
+}
+
+/* Scissors cuts Paper */
+.reveal-cards.battle-cut .reveal-card.is-winner .reveal-emoji {
+  animation: scissorsSnip 0.75s ease-in-out;
+}
+.reveal-cards.battle-cut .reveal-card.is-loser .reveal-emoji {
+  animation: paperCut 0.75s ease-out forwards;
+}
+
+/* Paper wraps Stone */
+.reveal-cards.battle-wrap .reveal-card.is-winner .reveal-emoji {
+  animation: paperWrap 0.8s ease-in-out;
+}
+.reveal-cards.battle-wrap .reveal-card.is-loser .reveal-emoji {
+  animation: stoneWrapped 0.8s ease-out forwards;
+}
+
+@keyframes stoneSmash {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-22px) scale(1.25) rotate(-10deg); }
+  55% { transform: translateY(6px) scale(1.35) rotate(8deg); }
+  75% { transform: translateY(-4px) scale(1.15); }
+  100% { transform: translateY(0) scale(1.1); }
+}
+
+@keyframes scissorsSmashed {
+  0% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1) rotate(0deg); }
+  60% { transform: translate(-6px, 4px) scale(0.85) rotate(-25deg); }
+  75% { transform: translate(6px, 2px) scale(0.8) rotate(18deg); }
+  100% { transform: scale(0.82) rotate(-14deg); opacity: 0.6; }
+}
+
+@keyframes scissorsSnip {
+  0% { transform: translateX(0) scale(1); }
+  25% { transform: scale(1.25) rotate(-18deg); }
+  45% { transform: scale(1.3) rotate(16deg); }
+  65% { transform: scale(1.25) rotate(-14deg); }
+  85% { transform: scale(1.2) rotate(10deg); }
+  100% { transform: scale(1.1) rotate(0deg); }
+}
+
+@keyframes paperCut {
+  0% { transform: scale(1); }
+  35% { transform: translateX(-5px) skewX(-8deg); }
+  55% { transform: translateX(6px) skewX(10deg) scale(0.92); }
+  75% { transform: translateY(4px) scale(0.85) rotate(6deg); }
+  100% { transform: scale(0.84) rotate(8deg); opacity: 0.6; }
+}
+
+@keyframes paperWrap {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.32) rotate(-6deg); }
+  70% { transform: scale(1.24) rotate(6deg); }
+  100% { transform: scale(1.12) rotate(0deg); }
+}
+
+@keyframes stoneWrapped {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.92); }
+  100% { transform: scale(0.76); opacity: 0.55; }
 }
 
 .reveal-label {

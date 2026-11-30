@@ -71,6 +71,83 @@ function playLoseSound() {
   playTone(246.94, 0.16, 0.32, "sine", 0.1);
 }
 
+function playNoiseBurst(startOffset, duration, filterFreq, filterType = "bandpass", gainVal = 0.18) {
+  if (!audioCtx) return;
+  const sampleRate = audioCtx.sampleRate;
+  const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+  const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frameCount; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, audioCtx.currentTime + startOffset);
+
+  const gain = audioCtx.createGain();
+  const t0 = audioCtx.currentTime + startOffset;
+  gain.gain.setValueAtTime(gainVal, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(t0);
+  src.stop(t0 + duration + 0.02);
+}
+
+function playSmashSound() {
+  ensureAudio();
+  if (!audioCtx) return;
+  // Heavy rock impact thud + metallic clink
+  const t0 = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(160, t0);
+  osc.frequency.exponentialRampToValueAtTime(42, t0 + 0.25);
+  gain.gain.setValueAtTime(0.32, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.3);
+
+  playNoiseBurst(0.02, 0.16, 900, "lowpass", 0.22);
+  playTone(980, 0.05, 0.12, "square", 0.06);
+}
+
+function playSnipSound() {
+  ensureAudio();
+  // Two crisp scissor snips
+  playNoiseBurst(0.0, 0.08, 3200, "highpass", 0.2);
+  playTone(1450, 0.0, 0.06, "triangle", 0.1);
+  playNoiseBurst(0.16, 0.09, 3400, "highpass", 0.22);
+  playTone(1650, 0.16, 0.07, "triangle", 0.1);
+}
+
+function playWrapSound() {
+  ensureAudio();
+  // Soft paper swoosh / wrap
+  playNoiseBurst(0.0, 0.32, 1400, "bandpass", 0.18);
+  playTone(440, 0.05, 0.18, "sine", 0.08);
+  playTone(554.37, 0.14, 0.22, "sine", 0.09);
+}
+
+function playBattleSound(winnerChoice, loserChoice) {
+  if (winnerChoice === "stone" && loserChoice === "scissors") {
+    playSmashSound();
+  } else if (winnerChoice === "scissors" && loserChoice === "paper") {
+    playSnipSound();
+  } else if (winnerChoice === "paper" && loserChoice === "stone") {
+    playWrapSound();
+  }
+}
+
 function launchConfetti() {
   const canvas = document.getElementById("confetti-canvas");
   if (!canvas) return;
@@ -156,6 +233,9 @@ const timerNumberEl = document.getElementById("timer-number");
 const countdownStatusEl = document.getElementById("countdown-status");
 const opponentStatusEl = document.getElementById("opponent-status");
 
+const revealCardsEl = document.getElementById("reveal-cards");
+const revealSelfCard = document.getElementById("reveal-self-card");
+const revealOppCard = document.getElementById("reveal-opp-card");
 const revealSelfName = document.getElementById("reveal-self-name");
 const revealSelfEmoji = document.getElementById("reveal-self-emoji");
 const revealSelfText = document.getElementById("reveal-self-text");
@@ -476,6 +556,33 @@ function renderRoom(room) {
       revealOppEmoji.textContent = oppChoice ? CHOICE_EMOJI[oppChoice] : "⏱️";
       revealOppText.textContent = oppChoice || "Time's up";
 
+      revealCardsEl.classList.remove("battle-smash", "battle-cut", "battle-wrap");
+      revealSelfCard.classList.remove("is-winner", "is-loser");
+      revealOppCard.classList.remove("is-winner", "is-loser");
+
+      let battleClass = null;
+      let winnerChoice = null;
+      let loserChoice = null;
+      if (res.winner === self.id && myChoice && oppChoice) {
+        revealSelfCard.classList.add("is-winner");
+        revealOppCard.classList.add("is-loser");
+        winnerChoice = myChoice;
+        loserChoice = oppChoice;
+      } else if (res.winner === opp.id && myChoice && oppChoice) {
+        revealOppCard.classList.add("is-winner");
+        revealSelfCard.classList.add("is-loser");
+        winnerChoice = oppChoice;
+        loserChoice = myChoice;
+      }
+
+      if (winnerChoice === "stone" && loserChoice === "scissors") battleClass = "battle-smash";
+      else if (winnerChoice === "scissors" && loserChoice === "paper") battleClass = "battle-cut";
+      else if (winnerChoice === "paper" && loserChoice === "stone") battleClass = "battle-wrap";
+
+      if (battleClass) {
+        revealCardsEl.classList.add(battleClass);
+      }
+
       roundWinnerText.classList.remove("win", "lose", "draw");
       const roundKey = `${room.code}_${room.round}`;
       if (res.winner === "draw") {
@@ -486,11 +593,16 @@ function renderRoom(room) {
         roundWinnerText.classList.add("win");
         if (state.lastRoundCelebrated !== roundKey) {
           state.lastRoundCelebrated = roundKey;
-          playRoundWinSound();
+          if (battleClass) playBattleSound(winnerChoice, loserChoice);
+          else playRoundWinSound();
         }
       } else {
         roundWinnerText.textContent = `${opp.name} Won the Round!`;
         roundWinnerText.classList.add("lose");
+        if (state.lastRoundCelebrated !== roundKey) {
+          state.lastRoundCelebrated = roundKey;
+          if (battleClass) playBattleSound(winnerChoice, loserChoice);
+        }
       }
       roundReasonText.textContent = res.reason;
     }
