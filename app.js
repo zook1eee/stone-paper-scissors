@@ -394,8 +394,26 @@ function renderRoom(room) {
   }
 }
 
-// Auto-fill room code from ?room=XXXX
+const themeToggleBtn = document.getElementById("theme-toggle");
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("sps-theme", theme);
+  themeToggleBtn.textContent = theme === "light" ? "🌙 Dark" : "☀️ Light";
+}
+
+themeToggleBtn.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(current === "dark" ? "light" : "dark");
+});
+
+// Auto-fill room code from ?room=XXXX and restore theme
 (function init() {
+  const savedTheme =
+    localStorage.getItem("sps-theme") ||
+    (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  applyTheme(savedTheme);
+
   const params = new URLSearchParams(window.location.search);
   const roomParam = params.get("room");
   if (roomParam) {
