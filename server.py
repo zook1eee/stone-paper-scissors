@@ -259,6 +259,12 @@ class GameHandler(SimpleHTTPRequestHandler):
                 if len(room["players"]) >= 2:
                     self.send_json(409, {"error": "Room is already full (2/2 players)."})
                     return
+                if any(p["name"].lower() == name.lower() for p in room["players"]):
+                    self.send_json(
+                        409,
+                        {"error": f'The name "{name}" is already taken in this room. Choose a different name!'},
+                    )
+                    return
                 player_id = uuid.uuid4().hex[:12]
                 room["players"].append(
                     {
