@@ -209,7 +209,10 @@ class GameHandler(SimpleHTTPRequestHandler):
         now = time.time()
 
         if parsed.path == "/api/create":
-            name = (body.get("name") or "Player 1").strip()[:20] or "Player 1"
+            name = (body.get("name") or "").strip()[:20]
+            if not name:
+                self.send_json(400, {"error": "Name is required."})
+                return
             mode = (body.get("mode") or "BO3").strip().upper()
             if mode not in MODE_TARGETS:
                 mode = "BO3"
@@ -243,7 +246,10 @@ class GameHandler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/join":
             code = (body.get("code") or "").strip().upper()
-            name = (body.get("name") or "Player 2").strip()[:20] or "Player 2"
+            name = (body.get("name") or "").strip()[:20]
+            if not name:
+                self.send_json(400, {"error": "Name is required."})
+                return
 
             with rooms_lock:
                 room = rooms.get(code)

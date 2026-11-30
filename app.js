@@ -241,7 +241,12 @@ document.getElementById("rematch-mode-pills").addEventListener("click", (e) => {
 });
 
 createBtn.addEventListener("click", async () => {
-  const name = playerNameInput.value.trim() || "Player 1";
+  const name = playerNameInput.value.trim();
+  if (!name) {
+    showError("Please enter your name first.");
+    playerNameInput.focus();
+    return;
+  }
   try {
     const data = await apiPost("/api/create", {
       name,
@@ -254,12 +259,18 @@ createBtn.addEventListener("click", async () => {
 });
 
 joinBtn.addEventListener("click", async () => {
+  const name = playerNameInput.value.trim();
+  if (!name) {
+    showError("Please enter your name first.");
+    playerNameInput.focus();
+    return;
+  }
   const code = joinCodeInput.value.trim().toUpperCase();
   if (!code) {
     showError("Please enter a room code.");
+    joinCodeInput.focus();
     return;
   }
-  const name = playerNameInput.value.trim() || "Player 2";
   try {
     const data = await apiPost("/api/join", { code, name });
     enterRoom(data.player_id, data.room);
