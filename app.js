@@ -418,22 +418,62 @@ copyLinkBtn.addEventListener("click", () => {
   setTimeout(() => (copyLinkBtn.textContent = "Copy Link"), 1500);
 });
 
-function leaveRoom() {
+const leaveModal = document.getElementById("leave-modal");
+const cancelLeaveBtn = document.getElementById("cancel-leave-btn");
+const confirmLeaveBtn = document.getElementById("confirm-leave-btn");
+
+function openLeaveModal() {
+  leaveModal.classList.remove("hidden");
+}
+
+function closeLeaveModal() {
+  leaveModal.classList.add("hidden");
+}
+
+async function leaveRoom(notifyServer = true) {
+  const code = state.roomCode;
+  const playerId = state.playerId;
+
   clearInterval(state.pollTimer);
   state.pollTimer = null;
   state.playerId = null;
   state.roomCode = null;
   state.lastRoom = null;
+  state.lastLeftNotice = null;
+  closeLeaveModal();
   showView("home");
+
+  if (window.location.search) {
+    window.history.replaceState({}, "", window.location.pathname);
+  }
+
+  if (notifyServer && code && playerId) {
+    try {
+      await fetch("/api/leave", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, player_id: playerId }),
+        keepalive: true,
+      });
+    } catch {
+      // Ignore network errors on leave
+    }
+  }
 }
 
-leaveLobbyBtn.addEventListener("click", leaveRoom);
-leaveGameBtn.addEventListener("click", leaveRoom);
+leaveLobbyBtn.addEventListener("click", openLeaveModal);
+leaveGameBtn.addEventListener("click", openLeaveModal);
+cancelLeaveBtn.addEventListener("click", closeLeaveModal);
+confirmLeaveBtn.addEventListener("click", () => leaveRoom(true));
+leaveModal.addEventListener("click", (e) => {
+  if (e.target === leaveModal) closeLeaveModal();
+});
 
 function enterRoom(playerId, room) {
   state.playerId = playerId;
   state.roomCode = room.code;
   state.selectedRematchMode = room.mode;
+  state.lastLeftNotice = null;
   renderRoom(room);
 
   clearInterval(state.pollTimer);
@@ -446,13 +486,15 @@ async function pollRoom() {
     const res = await fetch(
       `/api/room?code=${encodeURIComponent(state.roomCode)}&player_id=${encodeURIComponent(state.playerId)}`
     );
+    if (!state.roomCode || !state.playerId) return;
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       showError(err.error || "Lost connection to room.");
-      leaveRoom();
+      leaveRoom(false);
       return;
     }
     const room = await res.json();
+    if (!state.roomCode || !state.playerId) return;
     renderRoom(room);
   } catch {
     // Ignore transient network hiccup
@@ -461,6 +503,12 @@ async function pollRoom() {
 
 function renderRoom(room) {
   state.lastRoom = room;
+  if (room.left_notice && state.lastLeftNotice !== room.left_notice) {
+    state.lastLeftNotice = room.left_notice;
+    showError(room.left_notice);
+  } else if (!room.left_notice) {
+    state.lastLeftNotice = null;
+  }
   const self = room.players.find((p) => p.id === state.playerId);
   const opp = room.players.find((p) => p.id !== state.playerId);
   const isHost = Boolean(self?.is_host);

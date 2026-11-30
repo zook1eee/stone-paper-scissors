@@ -149,6 +149,7 @@ def serialize_room(room, viewer_id, now):
         "players": players_out,
         "last_result": room["last_result"],
         "match_winner": room["match_winner"],
+        "left_notice": room.get("left_notice"),
     }
 
 
@@ -238,6 +239,7 @@ class GameHandler(SimpleHTTPRequestHandler):
                     ],
                     "last_result": None,
                     "match_winner": None,
+                    "left_notice": None,
                     "updated_at": now,
                 }
                 data = serialize_room(rooms[code], player_id, now)
@@ -274,6 +276,7 @@ class GameHandler(SimpleHTTPRequestHandler):
                         "choice": None,
                     }
                 )
+                room["left_notice"] = None
                 room["updated_at"] = now
                 data = serialize_room(room, player_id, now)
             self.send_json(200, {"player_id": player_id, "room": data})
@@ -304,6 +307,7 @@ class GameHandler(SimpleHTTPRequestHandler):
                 room["round"] = 1
                 room["last_result"] = None
                 room["match_winner"] = None
+                room["left_notice"] = None
                 room["state"] = "countdown"
                 room["phase_end"] = now + COUNTDOWN_SECONDS
                 room["updated_at"] = now
@@ -383,11 +387,42 @@ class GameHandler(SimpleHTTPRequestHandler):
                 room["round"] = 1
                 room["last_result"] = None
                 room["match_winner"] = None
+                room["left_notice"] = None
                 room["state"] = "countdown"
                 room["phase_end"] = now + COUNTDOWN_SECONDS
                 room["updated_at"] = now
                 data = serialize_room(room, player_id, now)
             self.send_json(200, data)
+            return
+
+        if parsed.path == "/api/leave":
+            code = (body.get("code") or "").strip().upper()
+            player_id = (body.get("player_id") or "").strip()
+
+            with rooms_lock:
+                room = rooms.get(code)
+                if not room:
+                    self.send_json(200, {"ok": True})
+                    return
+                leaving = next((p for p in room["players"] if p["id"] == player_id), None)
+                room["players"] = [p for p in room["players"] if p["id"] != player_id]
+                if not room["players"]:
+                    del rooms[code]
+                else:
+                    for p in room["players"]:
+                        p["score"] = 0
+                        p["choice"] = None
+                    if room["host_id"] == player_id:
+                        room["host_id"] = room["players"][0]["id"]
+                    room["state"] = "waiting"
+                    room["round"] = 0
+                    room["phase_end"] = None
+                    room["last_result"] = None
+                    room["match_winner"] = None
+                    if leaving:
+                        room["left_notice"] = f"{leaving['name']} left the room."
+                    room["updated_at"] = now
+            self.send_json(200, {"ok": True})
             return
 
         self.send_json(404, {"error": "Unknown endpoint."})
