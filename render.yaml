@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: stone-paper-scissors
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
