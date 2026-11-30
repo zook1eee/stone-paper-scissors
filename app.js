@@ -399,7 +399,8 @@ const themeToggleBtn = document.getElementById("theme-toggle");
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("sps-theme", theme);
-  themeToggleBtn.textContent = theme === "light" ? "🌙 Dark" : "☀️ Light";
+  themeToggleBtn.textContent = theme === "light" ? "☀️ Light" : "🌙 Dark";
+  themeToggleBtn.title = theme === "light" ? "Switch to Dark mode" : "Switch to Light mode";
 }
 
 themeToggleBtn.addEventListener("click", () => {
