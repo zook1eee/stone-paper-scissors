@@ -118,6 +118,22 @@ body {
   letter-spacing: -0.02em;
 }
 
+.brand-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 28px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .subtitle {
   color: var(--muted);
   margin-top: 6px;
