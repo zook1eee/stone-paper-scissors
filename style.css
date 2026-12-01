@@ -112,6 +112,17 @@ body {
   margin-bottom: 6px;
 }
 
+.logo-img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 18px;
+  display: block;
+  margin: 0 auto 10px;
+  border: 2px solid var(--border);
+  box-shadow: 0 8px 20px var(--shadow);
+}
+
 .header h1 {
   font-size: 1.9rem;
   font-weight: 800;
