@@ -88,15 +88,9 @@ def evaluate_round(room, now):
     target = MODE_TARGETS.get(room["mode"])
     if target is not None:
         if p1["score"] >= target:
-            room["state"] = "match_over"
             room["match_winner"] = p1["id"]
-            room["phase_end"] = None
-            return
-        if p2["score"] >= target:
-            room["state"] = "match_over"
+        elif p2["score"] >= target:
             room["match_winner"] = p2["id"]
-            room["phase_end"] = None
-            return
 
     room["state"] = "reveal"
     room["phase_end"] = now + REVEAL_SECONDS
@@ -109,11 +103,15 @@ def advance_room_state(room, now):
             room["updated_at"] = now
     elif room["state"] == "reveal" and room["phase_end"] is not None:
         if now >= room["phase_end"]:
-            for p in room["players"]:
-                p["choice"] = None
-            room["round"] += 1
-            room["state"] = "countdown"
-            room["phase_end"] = now + COUNTDOWN_SECONDS
+            if room["match_winner"] is not None:
+                room["state"] = "match_over"
+                room["phase_end"] = None
+            else:
+                for p in room["players"]:
+                    p["choice"] = None
+                room["round"] += 1
+                room["state"] = "countdown"
+                room["phase_end"] = now + COUNTDOWN_SECONDS
             room["updated_at"] = now
 
 

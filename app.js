@@ -653,6 +653,12 @@ function renderRoom(room) {
         }
       }
       roundReasonText.textContent = res.reason;
+      const nextNoteEl = revealStage.querySelector(".next-round-note");
+      if (nextNoteEl) {
+        nextNoteEl.textContent = room.match_winner
+          ? "Match complete! Showing winner..."
+          : "Next round starting...";
+      }
     }
   } else if (room.state === "match_over") {
     setActivePills("rematch-mode-pills", state.selectedRematchMode);
