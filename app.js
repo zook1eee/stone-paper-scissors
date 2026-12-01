@@ -20,6 +20,7 @@ const state = {
   lastRoom: null,
   lastRoundCelebrated: null,
   lastMatchCelebrated: null,
+  actionSeq: 0,
 };
 
 let audioCtx = null;
@@ -262,6 +263,7 @@ function showError(msg) {
 }
 
 async function apiPost(url, body) {
+  state.actionSeq += 1;
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -390,6 +392,8 @@ choiceButtons.forEach((btn) => {
     if (btn.disabled) return;
     ensureAudio();
     const choice = btn.dataset.choice;
+    choiceButtons.forEach((b) => b.classList.toggle("selected", b === btn));
+    countdownStatusEl.textContent = `Locked in: ${choice.toUpperCase()} ${CHOICE_EMOJI[choice]}`;
     try {
       const room = await apiPost("/api/choice", {
         code: state.roomCode,
@@ -398,9 +402,17 @@ choiceButtons.forEach((btn) => {
       });
       renderRoom(room);
     } catch (err) {
-      showError(err.message);
+      if (!err.message.includes("not accepting choices")) {
+        showError(err.message);
+      }
     }
   });
+});
+
+joinCodeInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    joinBtn.click();
+  }
 });
 
 copyCodeBtn.addEventListener("click", () => {
@@ -482,11 +494,12 @@ function enterRoom(playerId, room) {
 
 async function pollRoom() {
   if (!state.roomCode || !state.playerId) return;
+  const seq = state.actionSeq;
   try {
     const res = await fetch(
       `/api/room?code=${encodeURIComponent(state.roomCode)}&player_id=${encodeURIComponent(state.playerId)}`
     );
-    if (!state.roomCode || !state.playerId) return;
+    if (!state.roomCode || !state.playerId || seq !== state.actionSeq) return;
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       showError(err.error || "Lost connection to room.");
@@ -494,7 +507,7 @@ async function pollRoom() {
       return;
     }
     const room = await res.json();
-    if (!state.roomCode || !state.playerId) return;
+    if (!state.roomCode || !state.playerId || seq !== state.actionSeq) return;
     renderRoom(room);
   } catch {
     // Ignore transient network hiccup

@@ -25,7 +25,7 @@ BEATS = {
     "scissors": "paper",
 }
 
-COUNTDOWN_SECONDS = 3.2
+COUNTDOWN_SECONDS = 3.6
 REVEAL_SECONDS = 2.6
 
 rooms_lock = threading.Lock()
